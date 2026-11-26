@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>サロン帳簿 v1.6</title>
+<title>サロン帳簿 v1.7</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="サロンレジ">
 <style>
@@ -174,6 +174,15 @@ nav{position:sticky;top:0;z-index:7}
  .sheet .btn2{font-size:17px;padding:14px 16px}.cartside h2 .btn2{font-size:16px;padding:10px 16px}
 }
 @media(min-width:1200px){.tiles{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.tile{min-height:156px}}
+
+/* ===== v1.7 財務諸表 2分割 ===== */
+.fsgrid{display:grid;grid-template-columns:1fr;gap:12px;align-items:stretch}
+@media(min-width:820px){.fsgrid{grid-template-columns:1fr 1fr}}
+.fsgrid>.card{margin-bottom:0}
+.card.fs h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.card.fs h2 small{font-weight:normal;color:#6b6157;font-size:13px}
+.fsn{background:#3E352D;color:#FBF8F2;font-size:12px;border-radius:6px;padding:2px 8px;letter-spacing:.05em}
+.bs2{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:1100px){.bs2{grid-template-columns:1fr 1fr}}
+.cfk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.cfk div{background:#FFFDF8;border:1px solid #E9E3DA;border-radius:10px;padding:8px}.cfk p{margin:0;font-size:12px;color:#4E6B52;font-weight:bold}.cfk b{display:block;font-size:18px;color:#3E352D;margin:2px 0}.cfk small{font-size:11px;color:#8A7F73}
 </style>
 </head>
 <body>
@@ -182,7 +191,7 @@ nav{position:sticky;top:0;z-index:7}
   <small>データはこの端末のブラウザ内だけに保存されます（外部送信なし）</small>
 </header>
 <div id="regTop">
-  <span class="ttl" id="rtName">サロンレジ</span><span class="ver">v1.6</span>
+  <span class="ttl" id="rtName">サロンレジ</span><span class="ver">v1.7</span>
   <span class="stat">本日 <b id="rtSales">¥0</b></span>
   <span class="stat"><b id="rtCnt">0</b> 件</span>
   <span class="sp"></span>
@@ -817,13 +826,13 @@ function renderRp(){
   let h=`<div class="card"><div class="row"><div><label>期間</label><select id="rpPer" onchange="renderRp()">${['年間（1〜12月）',...Array.from({length:12},(_,i)=>(i+1)+'月')].map((t,i)=>`<option value="${i}"${i===per?' selected':''}>${t}</option>`).join('')}</select></div><div><label>年</label><p style="margin:8px 0;font-size:16px">${Y}年（上の「表示・集計する年」で変更）</p></div></div>
     <div class="warn"><b>速報値です。</b>アプリに入力した取引から計算しています。減価償却・棚卸の計上前は、利益が実際より大きく出ます。正式な金額は弥生会計で確定してください。</div>
     <div class="kpis">${kp('売上',`¥${yen(p.rev)}`,label,'yen')+kp('所得（もうけ）',`¥${yen(p.profit)}`,p.rev?`売上の${Math.round(p.profit/p.rev*100)}%`:'','trend')+kp('現金・預金',`¥${yen(cash)}`,`${e.replace(/-/g,'/')} 時点`,'split')+kp('回数券の未消化（前受金）',`¥${yen(-sum('前受金',x=>x.date<=e))}`,'お客様から預かっている分','ticket')}</div></div>`;
-  h+=`<div class="dgrid"><div>`;
-  h+=`<div class="card"><h2>損益計算書（P/L）　${label}</h2><div class="sc"><table><tr><th>科目</th><th class="n">金額</th>${hasPrev?'<th class="n">前年同期</th><th class="n">増減</th>':''}</tr>`;
-  h+=row('施術売上',r['施術売上'],pp.r['施術売上'])+row('物販売上',r['物販売上'],pp.r['物販売上'])+row('雑収入',r['雑収入'],pp.r['雑収入'])+row('売上（収入）合計',p.rev,pp.rev,'tot');
-  h+=row('売上原価',p.cogs,pp.cogs)+row('売上総利益（粗利）',p.gross,pp.gross,'tot');
-  for(const a of EXP_LIST)if(r[a]||pp.r[a])h+=row(a,r[a],pp.r[a]);
-  h+=row('経費合計',p.exp,pp.exp,'tot')+row('所得（青色申告特別控除前）',p.profit,pp.profit,'tot')+'</table></div><div style="margin-top:12px"><p class="note" style="margin-bottom:6px">売上の使いみち</p><div id="rpUse"></div></div></div>';
-  h+=`<div class="card"><h2>キャッシュフロー計算書（簡易）　${label}</h2><div id="rpWf"></div><div class="sc"><table>
+  let pl=`<div class="card fs"><h2><span class="fsn">P/L</span>損益計算書<small>${label}</small></h2><div class="sc"><table><tr><th>科目</th><th class="n">金額</th>${hasPrev?'<th class="n">前年同期</th><th class="n">増減</th>':''}</tr>`;
+  pl+=row('施術売上',r['施術売上'],pp.r['施術売上'])+row('物販売上',r['物販売上'],pp.r['物販売上'])+row('雑収入',r['雑収入'],pp.r['雑収入'])+row('売上（収入）合計',p.rev,pp.rev,'tot');
+  pl+=row('売上原価',p.cogs,pp.cogs)+row('売上総利益（粗利）',p.gross,pp.gross,'tot');
+  for(const a of EXP_LIST)if(r[a]||pp.r[a])pl+=row(a,r[a],pp.r[a]);
+  pl+=row('経費合計',p.exp,pp.exp,'tot')+row('所得（青色申告特別控除前）',p.profit,pp.profit,'tot')+'</table></div><div style="margin-top:12px"><p class="note" style="margin-bottom:6px">売上の使いみち</p><div id="rpUse"></div></div></div>';
+  const cfc=`<div class="card fs"><h2><span class="fsn">C/F</span>お金の流れ<small>${label}</small></h2><div id="rpWf"></div><div class="cfk"><div><p>営業活動</p><b>${c.op.total>=0?'＋':'−'}¥${yen(Math.abs(c.op.total))}</b><small>商売でのお金の出入り</small></div><div><p>投資活動</p><b>${c.iv.total>=0?'＋':'−'}¥${yen(Math.abs(c.iv.total))}</b><small>設備などへの支出</small></div><div><p>財務活動</p><b>${c.fn.total>=0?'＋':'−'}¥${yen(Math.abs(c.fn.total))}</b><small>事業主とのやりとり</small></div></div>${c.ok?'<div class="ok">3つの合計と、現金・預金の実際の増減が一致しています。</div>':'<div class="warn">合計が現金・預金の増減と一致しません。仕訳を確認してください。</div>'}</div>`;
+  let cft=`<div class="card fs"><h2><span class="fsn">C/F</span>キャッシュフロー計算書（簡易）<small>${label}</small></h2><div class="sc"><table>
     <tr class="tot"><td colspan="2">営業活動（お店の商売でのお金の出入り）</td></tr>
     <tr><td>所得（もうけ）</td><td class="n">${yen(c.op.profit)}</td></tr><tr><td>減価償却費（お金が出ていかない費用）</td><td class="n">${yen(c.op.dep)}</td></tr>
     <tr><td>売掛金（カード等の未入金）の増減</td><td class="n">${yen(c.op.ar)}</td></tr><tr><td>在庫の増減</td><td class="n">${yen(c.op.inv)}</td></tr>
@@ -834,20 +843,19 @@ function renderRp(){
     <tr><td>事業主から入れたお金（事業主借）</td><td class="n">${yen(c.fn.in_)}</td></tr><tr><td>事業主へ出したお金（生活費など・事業主貸）</td><td class="n">${yen(c.fn.out)}</td></tr>${c.fn.cap?`<tr><td>元入金</td><td class="n">${yen(c.fn.cap)}</td></tr>`:''}
     <tr class="tot"><td>財務活動の合計</td><td class="n">${yen(c.fn.total)}</td></tr>
     <tr class="tot"><td>現金・預金の増減</td><td class="n">${yen(c.diff)}</td></tr><tr><td>期首の現金・預金</td><td class="n">${yen(c.c0)}</td></tr><tr class="tot"><td>期末の現金・預金</td><td class="n">${yen(c.c1)}</td></tr></table></div>
-    ${c.ok?'<div class="ok">3つの合計と、現金・預金の実際の増減が一致しています。</div>':'<div class="warn">合計が現金・預金の増減と一致しません。仕訳を確認してください。</div>'}
     <div class="note">個人のお金で払った経費や、個人のお金で買った設備も、「事業主から入れたお金」として数えています。</div></div>`;
-  h+=`</div><div>`;
-  h+=`<div class="card"><h2>貸借対照表（B/S）　${e.replace(/-/g,'/')}時点</h2><table><tr><th>資産</th><th class="n">金額</th></tr>`;
-  b.A.forEach(x=>h+=`<tr><td>${x[0]}</td><td class="n">${yen(x[1])}</td></tr>`);h+=`<tr class="tot"><td>資産合計</td><td class="n">${yen(b.ta)}</td></tr></table><table style="margin-top:12px"><tr><th>負債・資本</th><th class="n">金額</th></tr>`;
-  b.R.forEach(x=>h+=`<tr><td>${x[0]}</td><td class="n">${yen(x[1])}</td></tr>`);h+=`<tr class="tot"><td>負債・資本合計</td><td class="n">${yen(b.tr)}</td></tr></table>`;
-  h+=b.ta===b.tr?'<div class="ok">貸借一致しています。</div>':`<div class="warn">貸借が ${yen(b.ta-b.tr)}円 ずれています。</div>`;
-  const neg=b.A.filter(x=>x[1]<0&&x[0]!=='事業主貸').map(x=>x[0]);if(neg.length)h+=`<div class="warn">マイナスの資産があります：${neg.join('、')}（入力漏れの可能性）</div>`;
-  h+=`<div id="rpBsMix" style="margin-top:10px"></div></div>`;
-  h+=`<div class="card"><details><summary style="font-size:14px">試算表（${Y}年）</summary><table><tr><th>科目</th><th class="n">借方残高</th><th class="n">貸方残高</th></tr>`;
+  let bs=`<div class="card fs"><h2><span class="fsn">B/S</span>貸借対照表<small>${e.replace(/-/g,'/')}時点</small></h2><div class="bs2"><div><table><tr><th>資産</th><th class="n">金額</th></tr>`;
+  b.A.forEach(x=>bs+=`<tr><td>${x[0]}</td><td class="n">${yen(x[1])}</td></tr>`);bs+=`<tr class="tot"><td>資産合計</td><td class="n">${yen(b.ta)}</td></tr></table></div><div><table><tr><th>負債・資本</th><th class="n">金額</th></tr>`;
+  b.R.forEach(x=>bs+=`<tr><td>${x[0]==='青色申告特別控除前の所得金額'?'所得（控除前）':x[0]}</td><td class="n">${yen(x[1])}</td></tr>`);bs+=`<tr class="tot"><td>負債・資本合計</td><td class="n">${yen(b.tr)}</td></tr></table></div></div>`;
+  bs+=b.ta===b.tr?'<div class="ok">貸借一致しています。</div>':`<div class="warn">貸借が ${yen(b.ta-b.tr)}円 ずれています。</div>`;
+  const neg=b.A.filter(x=>x[1]<0&&x[0]!=='事業主貸').map(x=>x[0]);if(neg.length)bs+=`<div class="warn">マイナスの資産があります：${neg.join('、')}（入力漏れの可能性）</div>`;
+  bs+=`<div id="rpBsMix" style="margin-top:10px"></div></div>`;
+  h+=`<div class="fsgrid">${pl}${bs}${cft}${cfc}</div>`;
+  h+=`<div class="fsgrid" style="margin-top:12px;align-items:start"><div class="card"><details><summary style="font-size:14px">試算表（${Y}年）</summary><table><tr><th>科目</th><th class="n">借方残高</th><th class="n">貸方残高</th></tr>`;
   let td=0,tc=0;for(const a of ALL){let v=a==='元入金'?-capital(Y):(REAL(a)?sum(a,toY(Y)):sum(a,inY(Y)));if(!v)continue;if(v>0)td+=v;else tc-=v;h+=`<tr><td>${a}</td><td class="n">${v>0?yen(v):''}</td><td class="n">${v<0?yen(-v):''}</td></tr>`}
   h+=`<tr class="tot"><td>合計</td><td class="n">${yen(td)}</td><td class="n">${yen(tc)}</td></tr></table></details></div>`;
   h+=`<div class="card"><h2>申告に向けて</h2><div class="note">・決算書と確定申告は弥生会計で作成します。ここの数字は弥生の結果と照らし合わせる速報値です。<br>・2026年分は複式簿記＋e-Tax提出で65万円控除の対象です。<br>・科目の振り分けが正しいかは、税理士か税務署で確認してください。</div></div>`;
-  h+=`</div></div>`;
+  h+=`</div>`;
   $('rpBody').innerHTML=h;
   stackBar('rpUse',[{name:'売上原価（仕入）',value:Math.max(0,p.cogs)},{name:'経費',value:Math.max(0,p.exp)},{name:'所得（もうけ）',value:Math.max(0,p.profit)}]);
   waterfall('rpWf',c);
