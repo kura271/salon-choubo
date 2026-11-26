@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>サロン帳簿 v1.7</title>
+<title>サロン帳簿 v1.8</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="サロンレジ">
 <style>
@@ -183,6 +183,10 @@ nav{position:sticky;top:0;z-index:7}
 .fsn{background:#3E352D;color:#FBF8F2;font-size:12px;border-radius:6px;padding:2px 8px;letter-spacing:.05em}
 .bs2{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:1100px){.bs2{grid-template-columns:1fr 1fr}}
 .cfk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.cfk div{background:#FFFDF8;border:1px solid #E9E3DA;border-radius:10px;padding:8px}.cfk p{margin:0;font-size:12px;color:#4E6B52;font-weight:bold}.cfk b{display:block;font-size:18px;color:#3E352D;margin:2px 0}.cfk small{font-size:11px;color:#8A7F73}
+
+.rdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#C0392B;margin-left:6px;vertical-align:middle}
+.rlbl{color:#C0392B;margin-left:4px;font-size:11px}
+.reiss{font-size:14px;letter-spacing:0;margin-left:4px}
 </style>
 </head>
 <body>
@@ -191,7 +195,7 @@ nav{position:sticky;top:0;z-index:7}
   <small>データはこの端末のブラウザ内だけに保存されます（外部送信なし）</small>
 </header>
 <div id="regTop">
-  <span class="ttl" id="rtName">サロンレジ</span><span class="ver">v1.7</span>
+  <span class="ttl" id="rtName">サロンレジ</span><span class="ver">v1.8</span>
   <span class="stat">本日 <b id="rtSales">¥0</b></span>
   <span class="stat"><b id="rtCnt">0</b> 件</span>
   <span class="sp"></span>
@@ -1058,9 +1062,10 @@ async function finalize(){
     pays:pays.map(p=>p.m==='回数券'?{m:'回数券',no:D.tickets.find(t=>t.id===p.tid).no,amt:p.cover}:{m:p.m,amt:p.amt,recv:p.recv}),change,jids,tks};
   D.sales.push(x);x.items.filter(i=>i.kind==='物販').forEach(i=>invAdd(i.mid,-i.qty,'販売',no));save();cart=[];closePay();renderAll();showReceipt(x);
 }
-function showReceipt(x){
+let curRcpt=null;
+function showReceipt(x){curRcpt=x;const iss=x.rcpt||[];
   const r=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
-  let h=`<div class="paper"><div style="text-align:center;font-weight:bold">${esc(D.biz.name||'')}</div><h3>領収書</h3>
+  let h=`<div class="paper"><div style="text-align:center;font-weight:bold">${esc(D.biz.name||'')}</div><h3>領収書${iss.length?'<span class="reiss">（再発行）</span>':''}</h3>
   <div class="noprint" style="margin-bottom:6px"><input id="rcName" placeholder="宛名（印刷時のみ・保存しません）" oninput="$('rcNameP').textContent=this.value?this.value+' 様':''"></div>
   <div id="rcNameP" style="font-size:15px;border-bottom:1px solid #333;margin-bottom:8px;min-height:20px"></div>
   ${r(x.date.replace(/-/g,'/')+' '+hm(x.at),x.no)}<hr>`;
@@ -1070,11 +1075,18 @@ function showReceipt(x){
   if(x.change)h+=r('お釣り','¥'+yen(x.change));
   if(x.tks.length)h+='<hr>'+r('回数券 契約番号',x.tks.join('、'));
   h+='<hr><div style="text-align:center">上記正に領収いたしました</div></div>';
+  if(iss.length)h+=`<div class="noprint note" style="text-align:center;margin-top:8px"><span class="rdot"></span> 発行済み ${iss.length}回（最終 ${new Date(iss[iss.length-1]).toLocaleString('ja-JP').slice(0,-3)}）。次に印刷すると「再発行」と入ります。</div>`;
   h+=`<div class="noprint" style="display:flex;gap:8px;margin-top:14px"><button class="btn2" style="flex:1" onclick="printRcpt()">印刷（AirPrint）</button><button class="paybtn" style="flex:2;margin:0" onclick="$('rcpt').classList.remove('on')">次のお客様</button></div>`;
   if(x.tks.length)h+='<div class="warn noprint">回数券の契約番号を契約書・顧客台帳に記入してください。</div>';
   $('rcptSheet').innerHTML=h;$('rcpt').classList.add('on');
 }
-function printRcpt(){document.body.classList.add('prc');try{window.print()}catch(e){}setTimeout(()=>document.body.classList.remove('prc'),1000)}
+function printRcpt(){
+  const x=curRcpt;if(!x)return;const nm=$('rcName')?$('rcName').value:'';
+  document.body.classList.add('prc');try{window.print()}catch(e){}
+  const at=new Date().toISOString();x.rcpt=(x.rcpt||[]).concat(at);
+  D.log.push({at,act:x.rcpt.length>1?'領収書 再発行':'領収書 発行',id:0,date:x.date,memo:x.no,amt:x.total});save();
+  setTimeout(()=>{document.body.classList.remove('prc');showReceipt(x);if($('rcName')){$('rcName').value=nm;$('rcNameP').textContent=nm?nm+' 様':''}renderHist()},1000);
+}
 function openToday(){
   const d=today(),xs=D.sales.filter(s=>s.date===d).slice().reverse();
   let h='<h2 style="margin-top:0">本日の会計</h2><div class="plist">';
@@ -1369,7 +1381,7 @@ function renderHist(){
   const d=$('hsDate').value||today(),xs=D.sales.filter(s=>s.date===d).slice().reverse();
   const live=xs.filter(x=>!x.void);
   let h=`<div class="disp"><div class="r"><span>${d}　${live.length}件</span><b>¥${yen(live.reduce((s,x)=>s+x.total,0))}</b></div></div><div class="plist">`;
-  for(const x of xs)h+=`<div class="r"${x.void?' style="color:#aaa;text-decoration:line-through"':''}><span>${hm(x.at)}　${x.no}<br><small>${esc(x.items.map(i=>i.name+(i.qty>1?'×'+i.qty:'')).join('・'))}／${x.pays.map(p=>p.m).join('+')}</small></span><span style="white-space:nowrap">¥${yen(x.total)}<br>${x.void?'取消済':`<button class="btn2" onclick="showReceipt(D.sales.find(s=>s.no==='${x.no}'))">領収書</button> <button class="btn2" onclick="voidSale('${x.no}')">取消</button>`}</span></div>`;
+  for(const x of xs)h+=`<div class="r"${x.void?' style="color:#aaa;text-decoration:line-through"':''}><span>${hm(x.at)}　${x.no}${(x.rcpt||[]).length?`<span class="rdot" title="領収書 発行済み"></span><small class="rlbl">領収書済${x.rcpt.length>1?'（'+x.rcpt.length+'回）':''}</small>`:''}<br><small>${esc(x.items.map(i=>i.name+(i.qty>1?'×'+i.qty:'')).join('・'))}／${x.pays.map(p=>p.m).join('+')}</small></span><span style="white-space:nowrap">¥${yen(x.total)}<br>${x.void?'取消済':`<button class="btn2" onclick="showReceipt(D.sales.find(s=>s.no==='${x.no}'))">領収書</button> <button class="btn2" onclick="voidSale('${x.no}')">取消</button>`}</span></div>`;
   $('histList').innerHTML=h+'</div>'+(xs.length?'':'<div class="empty">この日の会計はありません</div>');
 }
 /* ---- 在庫 ---- */
