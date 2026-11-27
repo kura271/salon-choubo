@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>サロン帳簿 v1.9</title>
+<title>サロン帳簿 v2.0</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="サロンレジ">
 <style>
@@ -196,7 +196,7 @@ nav{position:sticky;top:0;z-index:7}
   <small>データはこの端末のブラウザ内だけに保存されます（外部送信なし）</small>
 </header>
 <div id="regTop">
-  <span class="ttl" id="rtName">サロンレジ</span><span class="ver">v1.9</span>
+  <span class="ttl" id="rtName">サロンレジ</span><span class="ver">v2.0</span>
   <span class="stat">本日 <b id="rtSales">¥0</b></span>
   <span class="stat"><b id="rtCnt">0</b> 件</span>
   <span class="sp"></span>
@@ -564,6 +564,25 @@ nav{position:sticky;top:0;z-index:7}
       <label>開業日</label><input type="date" id="bizOpen" onchange="D.biz.open=this.value;save();renderAll()">
       <div id="openNote"></div>
     </div>
+    <div class="card" id="prnCard">
+      <h2>プリンター（領収書の印刷）</h2>
+      <div id="prnEnv"></div>
+      <details open><summary><b>はじめての設定（1回だけ）</b></summary><ol class="note" style="padding-left:18px;font-size:14px">
+        <li>プリンターの電源を入れ、<b>iPadと同じWi-Fi</b>につなぐ（プリンター本体の画面で設定します）。</li>
+        <li>下の「<b>テスト印刷</b>」を押す → 印刷の画面で「プリンタ」をタップ → 使うプリンターを選ぶ。</li>
+        <li>同じ画面で用紙サイズ（下の設定と同じもの）を選び、「プリント」。</li>
+        <li>きれいに出たら設定完了。次からは同じプリンターが選ばれた状態で開くことが多いです。</li>
+      </ol>
+      <div class="note">プリンターが一覧に出ないとき：①同じWi-Fiか ②プリンターの電源・スリープ ③iPadとプリンターの再起動、を確認してください。プリンターの選択はiPad（iOS）側の画面で行うため、このアプリからは選べません。</div></details>
+      <div class="row" style="margin-top:8px">
+        <div><label>用紙サイズ</label><select id="prnSize" onchange="prnSet('size',this.value)"><option value="A5">A5（おすすめ）</option><option value="A4">A4</option><option value="はがき">はがき</option></select></div>
+        <div><label>印刷後の確認</label><select id="prnConfirm" onchange="prnSet('confirm',this.value==='1')"><option value="1">「印刷できましたか？」と聞く</option><option value="0">聞かない</option></select></div>
+      </div>
+      <label>領収書に入れる住所（任意）</label><input id="prnAddr" placeholder="例：熊本県〇〇町1-2-3" onchange="prnSet('addr',this.value.trim())">
+      <label>電話番号（任意）</label><input id="prnTel" placeholder="例：096-000-0000" onchange="prnSet('tel',this.value.trim())">
+      <button class="p" onclick="testPrint()">テスト印刷</button>
+      <div class="note">テスト印刷は、発行済みの記録や「再発行」の印には数えません。「印刷できましたか？」で「できなかった」を選んだときも、発行済みにはなりません。</div>
+    </div>
     <div class="card">
       <h2>バックアップ（必ず定期的に）</h2>
       <button class="p" onclick="exportJSON()">全データを保存（JSON）</button>
@@ -610,8 +629,8 @@ const DRN=a=>TYPE[a]==='asset'||TYPE[a]==='exp';
 const REAL=a=>(TYPE[a]==='asset'||TYPE[a]==='liab')&&a!=='事業主貸';
 let D;
 
-function def(){return{v:1,biz:{name:'',open:'2026-11-10'},j:[],tickets:[],assets:[],stock:{},log:[],seq:1,lastBackup:null,closings:{},sales:[],inv:[],supplies:[],supLog:[],events:{},goal:0,fyStart:1,cust:[],custOut:null,karteOut:null,menu:[{id:1,kind:'施術',name:'アロマ 60分',price:8000},{id:2,kind:'施術',name:'アロマ 90分',price:11000},{id:3,kind:'施術',name:'フェイシャル 45分',price:6000},{id:4,kind:'施術',name:'ボディマッサージ 60分',price:7000},{id:5,kind:'物販',name:'アロマオイル 10ml',price:1980},{id:6,kind:'物販',name:'ボディバーム',price:2500},{id:7,kind:'回数券',name:'アロマ60分 5回券',price:36000,count:5,months:6}],yayoi:{product:'desktop',enc:'sjis',tax:'対象外',skip:true,withClose:true,map:{}}}}
-function load(){try{const s=localStorage.getItem(KEY);D=s?Object.assign(def(),JSON.parse(s)):def();D.yayoi=Object.assign(def().yayoi,D.yayoi||{})}catch(e){D=def();toast('データの読み込みに失敗しました')}}
+function def(){return{v:1,biz:{name:'',open:'2026-11-10'},j:[],tickets:[],assets:[],stock:{},log:[],seq:1,lastBackup:null,closings:{},sales:[],inv:[],supplies:[],supLog:[],events:{},goal:0,fyStart:1,cust:[],custOut:null,karteOut:null,prn:{size:'A5',addr:'',tel:'',confirm:true},menu:[{id:1,kind:'施術',name:'アロマ 60分',price:8000},{id:2,kind:'施術',name:'アロマ 90分',price:11000},{id:3,kind:'施術',name:'フェイシャル 45分',price:6000},{id:4,kind:'施術',name:'ボディマッサージ 60分',price:7000},{id:5,kind:'物販',name:'アロマオイル 10ml',price:1980},{id:6,kind:'物販',name:'ボディバーム',price:2500},{id:7,kind:'回数券',name:'アロマ60分 5回券',price:36000,count:5,months:6}],yayoi:{product:'desktop',enc:'sjis',tax:'対象外',skip:true,withClose:true,map:{}}}}
+function load(){try{const s=localStorage.getItem(KEY);D=s?Object.assign(def(),JSON.parse(s)):def();D.yayoi=Object.assign(def().yayoi,D.yayoi||{});D.prn=Object.assign(def().prn,D.prn||{})}catch(e){D=def();toast('データの読み込みに失敗しました')}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){toast('保存に失敗しました。すぐにバックアップしてください');return false}}
 function today(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
 const yen=n=>(n<0?'△':'')+Math.abs(Math.round(n)).toLocaleString('ja-JP');
@@ -619,9 +638,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 function num(id){const v=Math.round(Number($(id).value));return isFinite(v)?v:0}
 function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2600)}
 const yr=()=>+$('yr').value;
-function dlg(msg,def){return new Promise(res=>{const m=$('dlg'),inp=$('dlgIn');$('dlgMsg').textContent=msg;inp.style.display=def===undefined?'none':'block';inp.value=def===undefined?'':def;m.style.display='flex';
+function dlg(msg,def,ok,no){return new Promise(res=>{const m=$('dlg'),inp=$('dlgIn');$('dlgMsg').textContent=msg;$('dlgOk').textContent=ok||'OK';$('dlgNo').textContent=no||'キャンセル';inp.style.display=def===undefined?'none':'block';inp.value=def===undefined?'':def;m.style.display='flex';
  $('dlgOk').onclick=()=>{m.style.display='none';res(def===undefined?true:inp.value)};$('dlgNo').onclick=()=>{m.style.display='none';res(def===undefined?false:null)}})}
-const ask=m=>dlg(m);const input=(m,d)=>dlg(m,String(d==null?'':d));
+const ask=m=>dlg(m);const askYN=(m,y,n)=>dlg(m,undefined,y,n);const input=(m,d)=>dlg(m,String(d==null?'':d));
 const opts=(list,sel)=>list.map(a=>`<option${a===sel?' selected':''}>${a}</option>`).join('');
 
 /* ---- 仕訳の基本 ---- */
@@ -1007,7 +1026,7 @@ async function importOld(){const x=oldInfo();if(!x)return;
   D=Object.assign(def(),x);D.yayoi=Object.assign(def().yayoi,D.yayoi||{});save();renderAll();toast('以前のデータを読み込みました')}
 function renderSt(){
   const ox=oldInfo();$('oldData').innerHTML=(ox&&!D.j.length)?`<div class="card"><h2>以前の保存データがあります</h2><div class="note">v1.4までの保存名（${OLD_KEY}）にデータが残っています（仕訳 ${ox.j.length}件）。このアプリで使う場合は読み込んでください。</div><button class="p" onclick="importOld()">以前のデータを読み込む</button></div>`:'';
-  $('bizName').value=D.biz.name||'';$('bizOpen').value=D.biz.open||'';
+  $('bizName').value=D.biz.name||'';$('prnSize').value=D.prn.size;$('prnConfirm').value=D.prn.confirm?'1':'0';$('prnAddr').value=D.prn.addr||'';$('prnTel').value=D.prn.tel||'';$('prnEnv').innerHTML=inFrame()?'<div class="warn">いま開いている画面はプレビュー（埋め込み表示）のため、<b>印刷できないことがあります</b>。実際に使うときは、iPadのSafariでアプリのアドレス（GitHub Pages）を開き、ホーム画面に追加して使ってください。</div>':'';applyPage();$('bizOpen').value=D.biz.open||'';
   const o=D.biz.open;
   if(o){const d=new Date(o+'T00:00:00');d.setMonth(d.getMonth()+2);
     $('openNote').innerHTML=`<div class="note">参考：1月16日以降に開業した場合、青色申告承認申請書は開業日から2か月以内（この開業日なら ${d.toISOString().slice(0,10)} 頃まで）に提出します。正確な期限は税務署で確認してください。</div>`}
@@ -1147,10 +1166,17 @@ async function finalize(){
     pays:pays.map(p=>p.m==='回数券'?{m:'回数券',no:D.tickets.find(t=>t.id===p.tid).no,amt:p.cover}:{m:p.m,amt:p.amt,recv:p.recv}),change,jids,tks};if(cu)x.cust=cu;
   D.sales.push(x);x.items.filter(i=>i.kind==='物販').forEach(i=>invAdd(i.mid,-i.qty,'販売',no));save();cart=[];closePay();renderAll();showReceipt(x);
 }
+/* ---- プリンター ---- */
+function inFrame(){try{return window.self!==window.top}catch(e){return true}}
+function prnSet(k,v){D.prn[k]=v;save();applyPage()}
+function applyPage(){let st=$('pgStyle');if(!st){st=document.createElement('style');st.id='pgStyle';document.head.appendChild(st)}
+  const sz={A5:'A5 portrait',A4:'A4 portrait','はがき':'100mm 148mm'}[D.prn.size]||'A5 portrait';
+  st.textContent=`@media print{body.prc #regTop,body.prc nav,body.prc #dlg{display:none!important}@page{size:${sz};margin:${D.prn.size==='はがき'?6:10}mm}body.prc #rcpt .paper{width:auto;max-width:${D.prn.size==='はがき'?'88mm':'118mm'};margin:0 auto;font-size:${D.prn.size==='はがき'?'11pt':'12pt'};box-shadow:none}}`}
+function testPrint(){showReceipt({test:true,no:'TEST',date:today(),at:new Date().toISOString(),items:[{name:'テスト印刷（このページは記録されません）',qty:1,price:0}],total:0,pays:[],tks:[],change:0})}
 let curRcpt=null;
 function showReceipt(x){curRcpt=x;const iss=x.rcpt||[];
   const r=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
-  let h=`<div class="paper"><div style="text-align:center;font-weight:bold">${esc(D.biz.name||'')}</div><h3>領収書${iss.length?'<span class="reiss">（再発行）</span>':''}</h3>
+  let h=`<div class="paper"><div style="text-align:center;font-weight:bold">${esc(D.biz.name||'')}</div>${D.prn.addr||D.prn.tel?`<div style="text-align:center;font-size:11px">${esc(D.prn.addr||'')}${D.prn.addr&&D.prn.tel?'　':''}${D.prn.tel?'TEL '+esc(D.prn.tel):''}</div>`:''}<h3>${x.test?'テスト印刷':'領収書'}${iss.length&&!x.test?'<span class="reiss">（再発行）</span>':''}</h3>
   <div class="noprint" style="margin-bottom:6px"><input id="rcName" placeholder="宛名（印刷時のみ・保存しません）" oninput="$('rcNameP').textContent=this.value?this.value+' 様':''"></div>
   <div id="rcNameP" style="font-size:15px;border-bottom:1px solid #333;margin-bottom:8px;min-height:20px"></div>
   ${r(x.date.replace(/-/g,'/')+' '+hm(x.at),x.no)}<hr>`;
@@ -1161,16 +1187,23 @@ function showReceipt(x){curRcpt=x;const iss=x.rcpt||[];
   if(x.tks.length)h+='<hr>'+r('回数券 契約番号',x.tks.join('、'));
   h+='<hr><div style="text-align:center">上記正に領収いたしました</div></div>';
   if(iss.length)h+=`<div class="noprint note" style="text-align:center;margin-top:8px"><span class="rdot"></span> 発行済み ${iss.length}回（最終 ${new Date(iss[iss.length-1]).toLocaleString('ja-JP').slice(0,-3)}）。次に印刷すると「再発行」と入ります。</div>`;
+  if(inFrame())h+='<div class="noprint note" style="text-align:center;margin-top:8px">プレビュー画面では印刷できないことがあります（設定 → プリンター）</div>';
   h+=`<div class="noprint" style="display:flex;gap:8px;margin-top:14px"><button class="btn2" style="flex:1" onclick="printRcpt()">印刷（AirPrint）</button><button class="paybtn" style="flex:2;margin:0" onclick="$('rcpt').classList.remove('on')">次のお客様</button></div>`;
   if(x.tks.length)h+='<div class="warn noprint">回数券の契約番号を契約書・顧客台帳に記入してください。</div>';
   $('rcptSheet').innerHTML=h;$('rcpt').classList.add('on');
 }
-function printRcpt(){
+async function printRcpt(){
   const x=curRcpt;if(!x)return;const nm=$('rcName')?$('rcName').value:'';
-  document.body.classList.add('prc');try{window.print()}catch(e){}
-  const at=new Date().toISOString();x.rcpt=(x.rcpt||[]).concat(at);
-  D.log.push({at,act:x.rcpt.length>1?'領収書 再発行':'領収書 発行',id:0,date:x.date,memo:x.no,amt:x.total});save();
-  setTimeout(()=>{document.body.classList.remove('prc');showReceipt(x);if($('rcName')){$('rcName').value=nm;$('rcNameP').textContent=nm?nm+' 様':''}renderHist()},1000);
+  applyPage();document.body.classList.add('prc');let err=false;try{window.print()}catch(e){err=true}
+  await new Promise(r=>setTimeout(r,600));document.body.classList.remove('prc');
+  const restore=()=>{showReceipt(x);if($('rcName')){$('rcName').value=nm;$('rcNameP').textContent=nm?nm+' 様':''}};
+  if(x.test){restore();if(err)toast('この画面では印刷できません');return}
+  let ok=!err;
+  if(!err&&D.prn.confirm)ok=await askYN('領収書を印刷できましたか？\n「できなかった」を選ぶと、発行済みにしません。','印刷できた','できなかった');
+  if(err)toast('この画面では印刷できません（発行済みにしていません）');
+  if(ok){const at=new Date().toISOString();x.rcpt=(x.rcpt||[]).concat(at);
+    D.log.push({at,act:x.rcpt.length>1?'領収書 再発行':'領収書 発行',id:0,date:x.date,memo:x.no,amt:x.total});save()}
+  restore();renderHist();
 }
 function openToday(){
   const d=today(),xs=D.sales.filter(s=>s.date===d).slice().reverse();
