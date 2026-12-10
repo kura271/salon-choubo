@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>サロン帳簿 v2.0</title>
+<meta name="viewport" content="width=device-width">
+<title>サロン帳簿 v2.0.1</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="サロンレジ">
 <style>
@@ -196,7 +196,7 @@ nav{position:sticky;top:0;z-index:7}
   <small>データはこの端末のブラウザ内だけに保存されます（外部送信なし）</small>
 </header>
 <div id="regTop">
-  <span class="ttl" id="rtName">サロンレジ</span><span class="ver">v2.0</span>
+  <span class="ttl" id="rtName">サロンレジ</span><span class="ver">v2.0.1</span>
   <span class="stat">本日 <b id="rtSales">¥0</b></span>
   <span class="stat"><b id="rtCnt">0</b> 件</span>
   <span class="sp"></span>
@@ -597,6 +597,7 @@ nav{position:sticky;top:0;z-index:7}
     </div>
     <div class="card">
       <h2>このアプリについて</h2>
+      <div class="note" style="margin-bottom:8px"><b>iPadで画面の右側が切れるとき</b>：ブラウザが「PC版のサイト」で表示しています。Chromeは「…」→「モバイルサイトをリクエスト」、Safariはアドレス欄の「ぁあ」（または「…」）→「モバイル用Webサイトを表示」を選んでください。</div>
       <div class="note">記帳の補助ツールです。勘定科目の選び方・税金の計算・申告内容の判断は、税理士または税務署に確認してください。日々の仕訳を「弥生会計へ出力」で弥生に取り込み、減価償却・棚卸・決算書・申告は弥生で行う運用を想定しています。「財務諸表（速報値）」タブは確認用です。</div>
       <button class="s" onclick="loadSample()">サンプルデータを入れる（お試し用）</button> <button class="s" onclick="genYearSample()">お試しデータ（2026年4月1日創業・会計年度1〜12月）</button> <button class="s" onclick="resetAll()">全データ削除</button>
     </div>
